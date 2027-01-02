@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard{% endblock %}
+{% block page_heading %}My Attendance Portal{% endblock %}
+{% block content %}
+{% if not student %}
+<div class="alert alert-warning">Your account is not yet linked to a Student profile. Please contact the administrator.</div>
+{% else %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="sf-page-title">{{ student.full_name }}</h1>
+        <small class="text-muted">ID: {{ student.student_id }} &bull; Roll: {{ student.roll_number }} &bull; Class: {{ student.classroom.name }} ({{ student.classroom.code }})</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'reports:my_export' 'excel' %}" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel me-1"></i>Excel Report</a>
+        <a href="{% url 'reports:my_export' 'pdf' %}" class="btn btn-navy"><i class="bi bi-file-earmark-pdf me-1"></i>PDF Report</a>
+    </div>
+</div>
+
+{% if summary.low_attendance %}
+<div class="alert alert-danger shadow-sm d-flex align-items-center gap-2 mb-4">
+    <i class="bi bi-exclamation-octagon-fill fs-4"></i>
+    <div><strong>Low Attendance Alert!</strong> Your current attendance is <strong>{{ summary.percentage }}%</strong>, below the required <strong>{{ summary.warning_threshold|floatformat:0 }}%</strong> threshold.</div>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="sf-kpi"><div><div class="sf-kpi-label">Attendance %</div><div class="sf-kpi-value {% if summary.low_attendance %}text-danger{% else %}text-success{% endif %}">{{ summary.percentage }}%</div></div><div class="sf-kpi-icon {% if summary.low_attendance %}sf-icon-red{% else %}sf-icon-green{% endif %}"><i class="bi bi-percent"></i></div></div></div>
+    <div class="col-6 col-md-3"><div class="sf-kpi"><div><div class="sf-kpi-label">Present / Late</div><div class="sf-kpi-value">{{ summary.effective_present }}</div></div><div class="sf-kpi-icon sf-icon-blue"><i class="bi bi-check2-circle"></i></div></div></div>
+    <div class="col-6 col-md-3"><div class="sf-kpi"><div><div class="sf-kpi-label">Absent</div><div class="sf-kpi-value text-danger">{{ summary.absent }}</div></div><div class="sf-kpi-icon sf-icon-red"><i class="bi bi-x-circle"></i></div></div></div>
+    <div class="col-6 col-md-3"><div class="sf-kpi"><div><div class="sf-kpi-label">Face ID Status</div><div class="sf-kpi-value fs-5">{% if is_face_registered %}<span class="text-success">Enrolled</span>{% else %}<span class="text-warning">Pending</span>{% endif %}</div></div><div class="sf-kpi-icon sf-icon-navy"><i class="bi bi-upc-scan"></i></div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header"><h6><i class="bi bi-bar-chart me-2"></i>Subject-Wise Attendance (%)</h6></div>
+            <div class="sf-card-body"><div class="sf-chart-container"><canvas id="studentSubjectChart"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header"><h6><i class="bi bi-calendar3 me-2"></i>Monthly History</h6></div>
+            <div class="sf-card-body"><div class="sf-chart-container"><canvas id="studentMonthlyChart"></canvas></div></div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="sf-card mb-3">
+            <div class="sf-card-header"><h6><i class="bi bi-book me-2"></i>Subject Summary</h6></div>
+            <div class="table-responsive">
+                <table class="table sf-table mb-0">
+                    <thead><tr><th>Subject</th><th>Present</th><th>Absent</th><th>Total</th><th>%</th></tr></thead>
+                    <tbody>
+                        {% for s in summary.subject_breakdown %}
+                        <tr>
+                            <td><strong>{{ s.subject_code }}</strong> — {{ s.subject_name }}</td>
+                            <td>{{ s.present }}</td>
+                            <td>{{ s.absent }}</td>
+                            <td>{{ s.total }}</td>
+                            <td><span class="badge {% if s.low_attendance %}badge-soft-danger{% else %}badge-soft-success{% endif %}">{{ s.percentage }}%</span></td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4 small">No subject attendance recorded yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="sf-card">
+            <div class="sf-card-header"><h6><i class="bi bi-list-check me-2"></i>Recent Attendance History</h6></div>
+            <div class="table-responsive">
+                <table class="table sf-table mb-0">
+                    <thead><tr><th>Date</th><th>Subject</th><th>Status</th><th>Method</th></tr></thead>
+                    <tbody>
+                        {% for r in recent_records %}
+                        <tr>
+                            <td class="small">{{ r.attendance_date|date:"d M Y" }}</td>
+                            <td class="small fw-semibold">{{ r.subject.code }}</td>
+                            <td>
+                                {% if r.status == 'PRESENT' %}<span class="badge badge-soft-success">Present</span>
+                                {% elif r.status == 'LATE' %}<span class="badge badge-soft-warning">Late</span>
+                                {% elif r.status == 'EXCUSED' %}<span class="badge badge-soft-info">Excused</span>
+                                {% else %}<span class="badge badge-soft-danger">Absent</span>{% endif %}
+                            </td>
+                            <td class="small text-muted">{{ r.get_recognition_method_display }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-4 small">No attendance records yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="sf-card">
+            <div class="sf-card-header"><h6><i class="bi bi-calendar-x me-2 text-danger"></i>Absent Dates</h6></div>
+            <ul class="list-group list-group-flush">
+                {% for a in absent_dates %}
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <span class="small fw-semibold">{{ a.attendance_date|date:"d M Y" }}</span>
+                    <span class="badge badge-soft-danger">{{ a.subject.code }}</span>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-center text-success py-4 small"><i class="bi bi-check-circle me-1"></i>No absences recorded! Keep it up!</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+{% if student %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    const res = await fetch("/api/v1/dashboard/student/charts/", { credentials: "same-origin" });
+    if (!res.ok) return;
+    const data = await res.json();
+
+    new Chart(document.getElementById("studentSubjectChart"), {
+        type: "bar",
+        data: {
+            labels: data.subjects.labels.length ? data.subjects.labels : ["No Data"],
+            datasets: [{ label: "Attendance %", data: data.subjects.percentages.length ? data.subjects.percentages : [0], backgroundColor: "#1D4ED8", borderRadius: 6 }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+    });
+
+    new Chart(document.getElementById("studentMonthlyChart"), {
+        type: "bar",
+        data: {
+            labels: data.monthly.labels.length ? data.monthly.labels : ["No Data"],
+            datasets: [
+                { label: "Present", data: data.monthly.present.length ? data.monthly.present : [0], backgroundColor: "#15803D" },
+                { label: "Absent", data: data.monthly.absent.length ? data.monthly.absent : [0], backgroundColor: "#B91C1C" }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true } } }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Face Registration{% endblock %}
+{% block page_heading %}Biometric Face Registration{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="sf-page-title">Face Registration Hub</h1>
+        <small class="text-muted">Retention policy: {{ cfg.embedding_retention_days }} days &bull; Required captures: {{ cfg.min_face_captures }}–{{ cfg.max_face_captures }} per student</small>
+    </div>
+    <div class="btn-group">
+        <a href="?" class="btn btn-sm {% if not selected_filter %}btn-navy{% else %}btn-outline-secondary{% endif %}">All</a>
+        <a href="?filter=registered" class="btn btn-sm {% if selected_filter == 'registered' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Registered</a>
+        <a href="?filter=pending" class="btn btn-sm {% if selected_filter == 'pending' %}btn-navy{% else %}btn-outline-secondary{% endif %}">Pending</a>
+    </div>
+</div>
+
+{% if not ai_status.ready %}
+<div class="alert alert-danger shadow-sm mb-4">
+    <i class="bi bi-exclamation-octagon me-2"></i>
+    <strong>ONNX AI Models Missing:</strong> Run <code>python scripts/download_models.py</code> to install YuNet &amp; SFace before registering faces.
+</div>
+{% endif %}
+
+<div class="alert alert-light border small mb-4">
+    <i class="bi bi-shield-lock text-primary me-1"></i>
+    <strong>Biometric Privacy Notice:</strong> Only numerical 128-D SFace embeddings are saved in a separate access-controlled database table (<code>sf_face_embeddings</code>). No raw webcam video recordings are stored. Explicit student consent is required before enrollment, and all embeddings can be permanently deleted at any time.
+</div>
+
+<div class="sf-card">
+    <div class="table-responsive">
+        <table class="table sf-table mb-0">
+            <thead><tr><th>Student</th><th>ID / Roll</th><th>Class</th><th>Consent</th><th>Captures</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td class="fw-semibold">{{ s.full_name }}</td>
+                    <td class="small">{{ s.student_id }} / Roll {{ s.roll_number }}</td>
+                    <td><span class="badge badge-soft-navy">{{ s.classroom.code }}</span></td>
+                    <td>{% if s.biometric_consent %}<span class="badge badge-soft-success">Granted</span>{% else %}<span class="badge badge-soft-warning">Required</span>{% endif %}</td>
+                    <td>{{ s.embed_count }} / {{ cfg.max_face_captures }}</td>
+                    <td>
+                        {% if s.embed_count >= cfg.min_face_captures %}<span class="badge badge-soft-success">Ready</span>
+                        {% elif s.embed_count > 0 %}<span class="badge badge-soft-info">Partial</span>
+                        {% else %}<span class="badge badge-soft-warning">Pending</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{% url 'face_recognition:register' s.pk %}" class="btn btn-sm btn-navy"><i class="bi bi-camera me-1"></i>{% if s.embed_count > 0 %}Manage{% else %}Register{% endif %}</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7"><div class="sf-empty"><i class="bi bi-person-x"></i>No active students match this filter.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

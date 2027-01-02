@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Academic Years{% endblock %}
+{% block page_heading %}Academic Management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="sf-page-title">Academic Years</h1>
+    <a href="{% url 'academics:year_create' %}" class="btn btn-navy"><i class="bi bi-plus-lg me-1"></i>Add Academic Year</a>
+</div>
+<div class="sf-card">
+    <div class="table-responsive">
+        <table class="table sf-table mb-0">
+            <thead><tr><th>Name</th><th>Start Date</th><th>End Date</th><th>Classes</th><th>Current</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for y in years %}
+                <tr>
+                    <td class="fw-semibold">{{ y.name }}</td>
+                    <td class="small">{{ y.start_date|date:"d M Y" }}</td>
+                    <td class="small">{{ y.end_date|date:"d M Y" }}</td>
+                    <td>{{ y.class_count }}</td>
+                    <td>{% if y.is_current %}<span class="badge badge-soft-info">Current</span>{% else %}—{% endif %}</td>
+                    <td>{% if y.is_active %}<span class="badge badge-soft-success">Active</span>{% else %}<span class="badge badge-soft-danger">Inactive</span>{% endif %}</td>
+                    <td class="text-end"><a href="{% url 'academics:year_edit' y.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7"><div class="sf-empty"><i class="bi bi-calendar-range"></i>No academic years configured yet.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

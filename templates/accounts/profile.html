@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_heading %}Account Profile{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="sf-card">
+            <div class="sf-card-header">
+                <h5><i class="bi bi-person-circle me-2"></i>My Profile</h5>
+                <span class="badge badge-soft-navy">{{ profile_user.get_role_display }}</span>
+            </div>
+            <div class="sf-card-body">
+                <div class="d-flex align-items-center gap-3 mb-4 pb-3 border-bottom">
+                    <div class="sf-avatar" style="width:64px;height:64px;font-size:1.6rem;">
+                        {{ profile_user.first_name|default:profile_user.username|first|upper }}
+                    </div>
+                    <div>
+                        <h4 class="mb-0 fw-bold">{{ profile_user.get_full_name|default:profile_user.username }}</h4>
+                        <div class="text-muted small">@{{ profile_user.username }} &bull; {{ profile_user.email|default:"No email set" }}</div>
+                    </div>
+                </div>
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Role</dt>
+                    <dd class="col-sm-8">{{ profile_user.get_role_display }}</dd>
+                    <dt class="col-sm-4 text-muted">Phone</dt>
+                    <dd class="col-sm-8">{{ profile_user.phone_number|default:"—" }}</dd>
+                    <dt class="col-sm-4 text-muted">Account Status</dt>
+                    <dd class="col-sm-8">{% if profile_user.is_active %}<span class="badge badge-soft-success">Active</span>{% else %}<span class="badge badge-soft-danger">Inactive</span>{% endif %}</dd>
+                    {% if teacher %}
+                    <dt class="col-sm-4 text-muted">Employee ID</dt>
+                    <dd class="col-sm-8">{{ teacher.employee_id }}</dd>
+                    <dt class="col-sm-4 text-muted">Department</dt>
+                    <dd class="col-sm-8">{{ teacher.department }}</dd>
+                    <dt class="col-sm-4 text-muted">Designation</dt>
+                    <dd class="col-sm-8">{{ teacher.designation }}</dd>
+                    {% endif %}
+                    {% if student %}
+                    <dt class="col-sm-4 text-muted">Student ID</dt>
+                    <dd class="col-sm-8">{{ student.student_id }}</dd>
+                    <dt class="col-sm-4 text-muted">Roll Number</dt>
+                    <dd class="col-sm-8">{{ student.roll_number }}</dd>
+                    <dt class="col-sm-4 text-muted">Class</dt>
+                    <dd class="col-sm-8">{{ student.classroom.name }} ({{ student.classroom.code }})</dd>
+                    <dt class="col-sm-4 text-muted">Face Enrollment</dt>
+                    <dd class="col-sm-8">{% if student.is_face_registered %}<span class="badge badge-soft-success">Registered</span>{% else %}<span class="badge badge-soft-warning">Pending</span>{% endif %}</dd>
+                    {% endif %}
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

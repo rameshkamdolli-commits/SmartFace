@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Import Students{% endblock %}
+{% block page_heading %}Bulk Student Import{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="sf-card mb-3">
+            <div class="sf-card-header">
+                <h5><i class="bi bi-upload me-2"></i>Import Students from CSV or Excel (.xlsx)</h5>
+                <a href="{% url 'students:list' %}" class="btn btn-sm btn-outline-secondary">Back</a>
+            </div>
+            <div class="sf-card-body">
+                <div class="alert alert-info small">
+                    <strong>Required columns:</strong> <code>student_id, full_name, roll_number, email, phone_number, classroom_code, department</code>
+                </div>
+                <form method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    <div class="mb-3">{{ form.file }}<div class="form-text">{{ form.file.help_text }}</div></div>
+                    <button type="submit" class="btn btn-navy"><i class="bi bi-cloud-upload me-1"></i>Upload &amp; Import</button>
+                </form>
+            </div>
+        </div>
+        {% if results %}
+        <div class="sf-card">
+            <div class="sf-card-header"><h6>Import Summary</h6></div>
+            <div class="sf-card-body">
+                <p>Processed: <strong>{{ results.total }}</strong> | Created: <strong class="text-success">{{ results.created }}</strong> | Errors: <strong class="text-danger">{{ results.errors|length }}</strong></p>
+                {% if results.errors %}
+                <ul class="small text-danger mb-0">
+                    {% for e in results.errors %}<li>{{ e }}</li>{% endfor %}
+                </ul>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

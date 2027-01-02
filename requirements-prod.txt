@@ -1,0 +1,27 @@
+# Production Linux deployment requirements (Render / Railway / VPS)
+# Uses opencv-python-headless to avoid missing libGL.so.1 errors on headless servers.
+
+Django>=5.2,<6.1
+djangorestframework>=3.15.2
+django-filter>=24.3
+drf-spectacular>=0.28.0
+python-dotenv>=1.0.1
+
+# Database driver (MySQL)
+PyMySQL>=1.1.1
+
+# AI & Computer Vision (headless build for Linux cloud hosts)
+opencv-python-headless>=4.10.0.84
+numpy>=2.2.0
+Pillow>=11.0.0
+
+# Reports
+openpyxl>=3.1.5
+reportlab>=4.2.5
+
+# Security
+cryptography>=44.0.0
+
+# Production WSGI server & static files
+gunicorn>=23.0.0
+whitenoise>=6.8.0

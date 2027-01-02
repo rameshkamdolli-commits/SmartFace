@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+*.local.env
+
+# Database
+*.sqlite3
+*.db
+
+# Media & Uploads (keep directory structure)
+media/student_photos/*
+!media/student_photos/.gitkeep
+
+# AI Models (downloaded via scripts/download_models.py)
+models_ai/*.onnx
+!models_ai/.gitkeep
+
+# IDE & OS
+.vscode/
+.idea/
+*.log
+Thumbs.db
+.DS_Store
+
+# Coverage & Test Cache
+.pytest_cache/
+htmlcov/
+.coverage
+staticfiles/

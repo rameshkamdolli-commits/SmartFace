@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_heading %}Start Attendance Session{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="sf-card">
+            <div class="sf-card-header">
+                <h5><i class="bi bi-play-circle me-2"></i>{{ title }}</h5>
+                <a href="{% url 'attendance:session_list' %}" class="btn btn-sm btn-outline-secondary">Back</a>
+            </div>
+            <div class="sf-card-body">
+                <form method="post" novalidate>{% csrf_token %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                        <div class="col-md-{% if field.name == 'topic' %}12{% else %}6{% endif %}">
+                            <label class="form-label fw-semibold small">{{ field.label }}</label>
+                            {{ field }}
+                            {% for err in field.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-4 d-flex flex-wrap gap-2">
+                        <button type="submit" name="mode" value="live" class="btn btn-navy"><i class="bi bi-camera-video me-1"></i>Start Live AI Attendance</button>
+                        <button type="submit" name="mode" value="manual" class="btn btn-outline-primary"><i class="bi bi-list-check me-1"></i>Open Manual Sheet</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+// Filter subject options dynamically by selected classroom
+const clsSelect = document.getElementById("id_classroom");
+const subSelect = document.getElementById("id_subject");
+const subjectMap = {
+    {% for sub in subjects %}"{{ sub.pk }}": "{{ sub.classroom_id }}",{% endfor %}
+};
+function filterSubjects() {
+    const cid = clsSelect.value;
+    let firstValid = null;
+    for (const opt of subSelect.options) {
+        if (!opt.value) continue;
+        const show = !cid || subjectMap[opt.value] === cid;
+        opt.hidden = !show;
+        opt.disabled = !show;
+        if (show && !firstValid) firstValid = opt.value;
+    }
+    if (subSelect.selectedOptions[0]?.disabled) {
+        subSelect.value = firstValid || "";
+    }
+}
+if (clsSelect && subSelect) {
+    clsSelect.addEventListener("change", filterSubjects);
+    filterSubjects();
+}
+</script>
+{% endblock %}

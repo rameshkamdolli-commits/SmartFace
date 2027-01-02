@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Correct Attendance{% endblock %}
+{% block page_heading %}Attendance Correction{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="sf-card">
+            <div class="sf-card-header">
+                <h5><i class="bi bi-pencil-square me-2"></i>Correct Attendance Record</h5>
+                <a href="{% url 'attendance:manual_mark' record.session_id %}" class="btn btn-sm btn-outline-secondary">Back</a>
+            </div>
+            <div class="sf-card-body">
+                <div class="alert alert-light border small">
+                    <strong>Student:</strong> {{ record.student.full_name }} ({{ record.student.roll_number }})<br>
+                    <strong>Class / Subject:</strong> {{ record.classroom.code }} / {{ record.subject.code }}<br>
+                    <strong>Date:</strong> {{ record.attendance_date|date:"d M Y" }} &bull; <strong>Current Status:</strong> {{ record.get_status_display }}
+                </div>
+                <form method="post" novalidate>{% csrf_token %}
+                    <div class="mb-3"><label class="form-label fw-semibold small">New Status</label>{{ form.status }}</div>
+                    <div class="mb-3"><label class="form-label fw-semibold small">Reason for Correction (Required)</label>{{ form.remarks }}{% for err in form.remarks.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}</div>
+                    <button type="submit" class="btn btn-navy"><i class="bi bi-check-lg me-1"></i>Save &amp; Record Audit Log</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

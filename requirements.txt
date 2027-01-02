@@ -1,0 +1,27 @@
+# SmartFace - AI Face Recognition Attendance Management System
+# Python 3.14 (Windows 10/11) verified compatible stack
+
+# Core Web Framework
+Django>=5.2,<6.1
+djangorestframework>=3.15.2
+django-filter>=24.3
+drf-spectacular>=0.28.0
+python-dotenv>=1.0.1
+
+# Database Driver (MySQL)
+# Pure-Python driver: installs cleanly on Python 3.14 Windows with no C compiler required.
+# Optional: mysqlclient>=2.2.6 may be used instead if you install MariaDB Connector/C + MSVC Build Tools.
+PyMySQL>=1.1.1
+
+# AI & Computer Vision (YuNet Face Detection + SFace 128-D Embeddings via OpenCV DNN)
+# Uses cp37-abi3 prebuilt wheels compatible with Python 3.14 on Windows.
+opencv-python>=4.10.0.84
+numpy>=2.2.0
+Pillow>=11.0.0
+
+# Reports (Excel & PDF Export)
+openpyxl>=3.1.5
+reportlab>=4.2.5
+
+# Security (Optional Fernet encryption-at-rest for biometric embeddings)
+cryptography>=44.0.0

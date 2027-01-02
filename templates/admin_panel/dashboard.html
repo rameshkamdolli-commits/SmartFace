@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard{% endblock %}
+{% block page_heading %}Administrator Overview{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="sf-page-title">Dashboard</h1>
+        <small class="text-muted">Overview for {{ today|date:"l, d F Y" }}</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'students:create' %}" class="btn btn-outline-primary"><i class="bi bi-person-plus me-1"></i>Add Student</a>
+        <a href="{% url 'attendance:session_create' %}" class="btn btn-navy"><i class="bi bi-camera-video me-1"></i>Start Live Attendance</a>
+    </div>
+</div>
+
+{% if not ai_status.ready %}
+<div class="alert alert-warning d-flex align-items-center gap-2 shadow-sm mb-4">
+    <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+    <div>
+        <strong>AI Face Models Not Installed Yet.</strong>
+        Run <code>python scripts/download_models.py</code> in your virtual environment to download OpenCV Zoo YuNet &amp; SFace ONNX models for live face registration and recognition.
+    </div>
+</div>
+{% endif %}
+
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-2">
+        <div class="sf-kpi">
+            <div><div class="sf-kpi-label">Students</div><div class="sf-kpi-value">{{ total_students }}</div></div>
+            <div class="sf-kpi-icon sf-icon-navy"><i class="bi bi-mortarboard"></i></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="sf-kpi">
+            <div><div class="sf-kpi-label">Teachers</div><div class="sf-kpi-value">{{ total_teachers }}</div></div>
+            <div class="sf-kpi-icon sf-icon-blue"><i class="bi bi-person-badge"></i></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="sf-kpi">
+            <div><div class="sf-kpi-label">Classes</div><div class="sf-kpi-value">{{ total_classes }}</div></div>
+            <div class="sf-kpi-icon sf-icon-cyan"><i class="bi bi-building"></i></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="sf-kpi">
+            <div><div class="sf-kpi-label">Today's Rate</div><div class="sf-kpi-value">{{ today_pct }}%</div></div>
+            <div class="sf-kpi-icon sf-icon-amber"><i class="bi bi-percent"></i></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="sf-kpi">
+            <div><div class="sf-kpi-label">Present Today</div><div class="sf-kpi-value text-success">{{ today_present }}</div></div>
+            <div class="sf-kpi-icon sf-icon-green"><i class="bi bi-check2-circle"></i></div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-2">
+        <div class="sf-kpi">
+            <div><div class="sf-kpi-label">Absent Today</div><div class="sf-kpi-value text-danger">{{ today_absent }}</div></div>
+            <div class="sf-kpi-icon sf-icon-red"><i class="bi bi-x-circle"></i></div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-8">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <h6><i class="bi bi-graph-up me-2"></i>Daily Attendance Trend (Last 14 Days)</h6>
+                <span class="badge badge-soft-info">Live DB Data</span>
+            </div>
+            <div class="sf-card-body">
+                <div class="sf-chart-container"><canvas id="dailyChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="sf-card h-100">
+            <div class="sf-card-header">
+                <h6><i class="bi bi-pie-chart me-2"></i>Attendance Distribution</h6>
+                <span class="badge badge-soft-navy">{{ registered_faces }} Faces</span>
+            </div>
+            <div class="sf-card-body">
+                <div class="sf-chart-container"><canvas id="distributionChart"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header"><h6><i class="bi bi-calendar3 me-2"></i>Monthly Attendance Trend (%)</h6></div>
+            <div class="sf-card-body"><div class="sf-chart-container"><canvas id="monthlyChart"></canvas></div></div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="sf-card h-100">
+            <div class="sf-card-header"><h6><i class="bi bi-bar-chart me-2"></i>Class-Wise Comparison (%)</h6></div>
+            <div class="sf-card-body"><div class="sf-chart-container"><canvas id="classChart"></canvas></div></div>
+        </div>
+    </div>
+</div>
+
+<!-- Tables Row -->
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="sf-card">
+            <div class="sf-card-header">
+                <h6><i class="bi bi-clock-history me-2"></i>Recent Attendance Sessions</h6>
+                <a href="{% url 'attendance:session_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table sf-table mb-0">
+                    <thead><tr><th>Date</th><th>Class</th><th>Subject</th><th>Present</th><th>Status</th><th class="text-end">Action</th></tr></thead>
+                    <tbody>
+                        {% for s in recent_sessions %}
+                        <tr>
+                            <td class="small">{{ s.session_date|date:"d M Y" }}</td>
+                            <td class="fw-semibold">{{ s.classroom.code }}</td>
+                            <td class="small">{{ s.subject.code }}</td>
+                            <td><span class="badge badge-soft-success">{{ s.present_count }}/{{ s.total_enrolled }}</span></td>
+                            <td>{% if s.is_closed %}<span class="badge badge-soft-navy">Closed</span>{% else %}<span class="badge badge-soft-warning">Open</span>{% endif %}</td>
+                            <td class="text-end">
+                                <a href="{% url 'attendance:live' s.pk %}" class="btn btn-sm btn-outline-primary" title="Live Camera"><i class="bi bi-camera-video"></i></a>
+                                <a href="{% url 'attendance:manual_mark' s.pk %}" class="btn btn-sm btn-outline-secondary" title="Manual Sheet"><i class="bi bi-list-check"></i></a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="6"><div class="sf-empty"><i class="bi bi-calendar-x"></i>No attendance sessions created yet.</div></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="sf-card">
+            <div class="sf-card-header">
+                <h6><i class="bi bi-shield-check me-2"></i>Recent Audit Activity</h6>
+                <a href="{% url 'accounts:audit_logs' %}" class="btn btn-sm btn-outline-secondary">All Logs</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                {% for log in recent_logs %}
+                <li class="list-group-item px-3 py-2">
+                    <div class="d-flex justify-content-between">
+                        <span class="badge badge-soft-navy">{{ log.get_action_display }}</span>
+                        <small class="text-muted">{{ log.timestamp|date:"d M H:i" }}</small>
+                    </div>
+                    <div class="small mt-1 text-truncate">{{ log.description }}</div>
+                </li>
+                {% empty %}
+                <li class="list-group-item text-center text-muted py-4 small">No recent activity logged.</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    try {
+        const res = await fetch("/api/v1/dashboard/admin/charts/", { credentials: "same-origin" });
+        if (!res.ok) return;
+        const data = await res.json();
+
+        new Chart(document.getElementById("dailyChart"), {
+            type: "line",
+            data: {
+                labels: data.daily.labels,
+                datasets: [
+                    { label: "Present", data: data.daily.present, borderColor: "#15803D", backgroundColor: "rgba(21,128,61,0.12)", fill: true, tension: 0.35 },
+                    { label: "Absent", data: data.daily.absent, borderColor: "#B91C1C", backgroundColor: "rgba(185,28,28,0.08)", fill: true, tension: 0.35 }
+                ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "top" } }, scales: { y: { beginAtZero: true } } }
+        });
+
+        new Chart(document.getElementById("distributionChart"), {
+            type: "doughnut",
+            data: {
+                labels: data.distribution.labels,
+                datasets: [{ data: data.distribution.counts, backgroundColor: ["#15803D", "#1D4ED8", "#D97706", "#B91C1C"] }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: "bottom" } } }
+        });
+
+        new Chart(document.getElementById("monthlyChart"), {
+            type: "bar",
+            data: {
+                labels: data.monthly.labels.length ? data.monthly.labels : ["No Data"],
+                datasets: [{ label: "Attendance %", data: data.monthly.percentages.length ? data.monthly.percentages : [0], backgroundColor: "#0B1F44", borderRadius: 6 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+        });
+
+        new Chart(document.getElementById("classChart"), {
+            type: "bar",
+            data: {
+                labels: data.classwise.labels.length ? data.classwise.labels : ["No Classes"],
+                datasets: [{ label: "Attendance %", data: data.classwise.percentages.length ? data.classwise.percentages : [0], backgroundColor: "#1D4ED8", borderRadius: 6 }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+        });
+    } catch (e) {
+        console.error("Failed to load charts:", e);
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Manual Attendance - {{ session.classroom.code }}{% endblock %}
+{% block page_heading %}Manual Attendance &amp; Corrections{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="sf-page-title">{{ session.classroom.code }} &mdash; {{ session.subject.code }}</h1>
+        <small class="text-muted">{{ session.session_date|date:"d M Y" }} at {{ session.start_time|time:"H:i" }} {% if session.is_closed %}<span class="badge badge-soft-navy ms-1">Closed</span>{% endif %}</small>
+    </div>
+    <div class="d-flex gap-2">
+        {% if not session.is_closed %}
+        <a href="{% url 'attendance:live' session.pk %}" class="btn btn-navy"><i class="bi bi-camera-video me-1"></i>Back to Live AI</a>
+        <form method="post" action="{% url 'attendance:close_session' session.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger" data-confirm="Close session and mark remaining students Absent?">Close Session</button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<form method="post">
+    {% csrf_token %}
+    <div class="sf-card">
+        <div class="table-responsive">
+            <table class="table sf-table mb-0">
+                <thead><tr><th>Roll</th><th>Student</th><th>Method</th><th>Status</th><th>Remarks / Reason</th><th>Audit</th></tr></thead>
+                <tbody>
+                    {% for item in roster %}
+                    <tr>
+                        <td class="fw-semibold">{{ item.student.roll_number }}</td>
+                        <td><div class="fw-semibold">{{ item.student.full_name }}</div><small class="text-muted">{{ item.student.student_id }}</small></td>
+                        <td class="small">{% if item.record %}{{ item.record.get_recognition_method_display }}{% if item.record.recognition_score %} ({{ item.record.recognition_score|floatformat:2 }}){% endif %}{% else %}<span class="text-muted">Unmarked</span>{% endif %}</td>
+                        <td style="min-width:140px;">
+                            <select name="status_{{ item.student.pk }}" class="form-select form-select-sm">
+                                <option value="">— Unmarked —</option>
+                                {% for val, label in status_choices %}
+                                <option value="{{ val }}" {% if item.record and item.record.status == val %}selected{% endif %}>{{ label }}</option>
+                                {% endfor %}
+                            </select>
+                        </td>
+                        <td>
+                            <input type="text" name="remarks_{{ item.student.pk }}" value="{{ item.record.remarks|default:'' }}" class="form-control form-control-sm" placeholder="Optional note / correction reason">
+                        </td>
+                        <td>
+                            {% if item.record %}
+                            <a href="{% url 'attendance:correct_record' item.record.pk %}" class="btn btn-sm btn-outline-secondary" title="Formal Correction"><i class="bi bi-pencil"></i></a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="6"><div class="sf-empty"><i class="bi bi-people"></i>No active students enrolled in this class.</div></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% if roster %}
+        <div class="sf-card-body border-top d-flex justify-content-end">
+            <button type="submit" class="btn btn-navy"><i class="bi bi-save me-1"></i>Save Attendance Sheet</button>
+        </div>
+        {% endif %}
+    </div>
+</form>
+{% endblock %}

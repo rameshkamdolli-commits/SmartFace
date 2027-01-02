@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Subjects{% endblock %}
+{% block page_heading %}Academic Management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="sf-page-title">Subjects</h1>
+    {% if user.is_superuser or user.role == 'ADMIN' %}
+    <a href="{% url 'academics:subject_create' %}" class="btn btn-navy"><i class="bi bi-plus-lg me-1"></i>Add Subject</a>
+    {% endif %}
+</div>
+<div class="sf-card">
+    <div class="table-responsive">
+        <table class="table sf-table mb-0">
+            <thead><tr><th>Code</th><th>Subject Name</th><th>Classroom</th><th>Teacher</th><th>Credits</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for s in subjects %}
+                <tr>
+                    <td class="fw-semibold">{{ s.code }}</td>
+                    <td>{{ s.name }}</td>
+                    <td><span class="badge badge-soft-navy">{{ s.classroom.code }}</span></td>
+                    <td class="small">{{ s.teacher.full_name|default:"Unassigned" }}</td>
+                    <td>{{ s.credits }}</td>
+                    <td>{% if s.is_active %}<span class="badge badge-soft-success">Active</span>{% else %}<span class="badge badge-soft-danger">Inactive</span>{% endif %}</td>
+                    <td class="text-end">
+                        {% if user.is_superuser or user.role == 'ADMIN' %}
+                        <a href="{% url 'academics:subject_edit' s.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7"><div class="sf-empty"><i class="bi bi-book"></i>No subjects created yet.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

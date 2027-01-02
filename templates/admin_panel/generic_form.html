@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_heading %}{{ title }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="sf-card">
+            <div class="sf-card-header">
+                <h5>{{ title }}</h5>
+                <a href="{% url back_url %}" class="btn btn-sm btn-outline-secondary">Back</a>
+            </div>
+            <div class="sf-card-body">
+                <form method="post" novalidate>{% csrf_token %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                        <div class="{% if field.field.widget.input_type == 'checkbox' %}col-12{% else %}col-md-6{% endif %}">
+                            {% if field.field.widget.input_type == 'checkbox' %}
+                                <div class="form-check form-switch">{{ field }} <label class="form-check-label">{{ field.label }}</label></div>
+                            {% else %}
+                                <label class="form-label fw-semibold small">{{ field.label }}</label>{{ field }}
+                            {% endif %}
+                            {% for err in field.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-navy"><i class="bi bi-check-lg me-1"></i>Save</button>
+                        <a href="{% url back_url %}" class="btn btn-light border">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Classrooms{% endblock %}
+{% block page_heading %}Academic Management{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1 class="sf-page-title">Classrooms</h1>
+    {% if user.is_superuser or user.role == 'ADMIN' %}
+    <a href="{% url 'academics:classroom_create' %}" class="btn btn-navy"><i class="bi bi-plus-lg me-1"></i>Add Classroom</a>
+    {% endif %}
+</div>
+<div class="sf-card">
+    <div class="table-responsive">
+        <table class="table sf-table mb-0">
+            <thead><tr><th>Code</th><th>Class Name</th><th>Department</th><th>Academic Year</th><th>Class Teacher</th><th>Students</th><th>Subjects</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for c in classrooms %}
+                <tr>
+                    <td><span class="badge badge-soft-navy">{{ c.code }}</span></td>
+                    <td class="fw-semibold">{{ c.name }}</td>
+                    <td class="small">{{ c.department }}</td>
+                    <td class="small">{{ c.academic_year.name }}</td>
+                    <td class="small">{{ c.class_teacher.full_name|default:"—" }}</td>
+                    <td>{{ c.student_count }}</td>
+                    <td>{{ c.subject_count }}</td>
+                    <td class="text-end">
+                        {% if user.is_superuser or user.role == 'ADMIN' %}
+                        <a href="{% url 'academics:classroom_edit' c.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i> Edit</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="8"><div class="sf-empty"><i class="bi bi-building"></i>No classrooms created yet.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

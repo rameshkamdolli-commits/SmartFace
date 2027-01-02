@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ student.full_name }}{% endblock %}
+{% block page_heading %}Student Profile{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div class="d-flex align-items-center gap-3">
+        {% if student.profile_photo %}
+            <img src="{{ student.profile_photo.url }}" class="sf-avatar" style="width:56px;height:56px;">
+        {% else %}
+            <span class="sf-avatar" style="width:56px;height:56px;font-size:1.3rem;">{{ student.full_name|first|upper }}</span>
+        {% endif %}
+        <div>
+            <h1 class="sf-page-title">{{ student.full_name }}</h1>
+            <small class="text-muted">{{ student.student_id }} &bull; Roll {{ student.roll_number }} &bull; {{ student.classroom.code }}</small>
+        </div>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{% url 'face_recognition:register' student.pk %}" class="btn btn-navy"><i class="bi bi-upc-scan me-1"></i>Manage Face ID</a>
+        {% if user.is_superuser or user.role == 'ADMIN' %}
+        <a href="{% url 'students:edit' student.pk %}" class="btn btn-outline-primary"><i class="bi bi-pencil me-1"></i>Edit</a>
+        {% if student.status == 'ACTIVE' %}
+        <form method="post" action="{% url 'students:deactivate' student.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger" data-confirm="Deactivate this student account?">Deactivate</button>
+        </form>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="sf-kpi"><div><div class="sf-kpi-label">Attendance Rate</div><div class="sf-kpi-value">{{ attendance_percentage }}%</div></div><div class="sf-kpi-icon sf-icon-blue"><i class="bi bi-percent"></i></div></div></div>
+    <div class="col-md-4"><div class="sf-kpi"><div><div class="sf-kpi-label">Present / Total</div><div class="sf-kpi-value">{{ present_sessions }}/{{ total_sessions }}</div></div><div class="sf-kpi-icon sf-icon-green"><i class="bi bi-check2-all"></i></div></div></div>
+    <div class="col-md-4"><div class="sf-kpi"><div><div class="sf-kpi-label">Active Face Embeddings</div><div class="sf-kpi-value">{{ active_embeddings }}</div></div><div class="sf-kpi-icon sf-icon-navy"><i class="bi bi-shield-lock"></i></div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="sf-card">
+            <div class="sf-card-header"><h6>Student Details</h6></div>
+            <div class="sf-card-body">
+                <dl class="row small mb-0">
+                    <dt class="col-5 text-muted">Email</dt><dd class="col-7">{{ student.email }}</dd>
+                    <dt class="col-5 text-muted">Phone</dt><dd class="col-7">{{ student.phone_number|default:"—" }}</dd>
+                    <dt class="col-5 text-muted">Department</dt><dd class="col-7">{{ student.department }}</dd>
+                    <dt class="col-5 text-muted">Academic Year</dt><dd class="col-7">{{ student.academic_year.name }}</dd>
+                    <dt class="col-5 text-muted">Status</dt><dd class="col-7">{{ student.get_status_display }}</dd>
+                    <dt class="col-5 text-muted">Consent</dt><dd class="col-7">{% if student.biometric_consent %}<span class="badge badge-soft-success">Granted</span>{% else %}<span class="badge badge-soft-warning">Not Given</span>{% endif %}</dd>
+                    <dt class="col-5 text-muted">Login User</dt><dd class="col-7">{{ student.user.username|default:"None" }}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="sf-card">
+            <div class="sf-card-header"><h6>Recent Attendance History</h6></div>
+            <div class="table-responsive">
+                <table class="table sf-table mb-0">
+                    <thead><tr><th>Date</th><th>Subject</th><th>Status</th><th>Method</th><th>Score</th></tr></thead>
+                    <tbody>
+                        {% for r in records %}
+                        <tr>
+                            <td class="small">{{ r.attendance_date|date:"d M Y" }}</td>
+                            <td class="small fw-semibold">{{ r.subject.code }}</td>
+                            <td>
+                                {% if r.status == 'PRESENT' %}<span class="badge badge-soft-success">Present</span>
+                                {% elif r.status == 'LATE' %}<span class="badge badge-soft-warning">Late</span>
+                                {% else %}<span class="badge badge-soft-danger">{{ r.get_status_display }}</span>{% endif %}
+                            </td>
+                            <td class="small">{{ r.get_recognition_method_display }}</td>
+                            <td class="small">{% if r.recognition_score %}{{ r.recognition_score|floatformat:3 }}{% else %}—{% endif %}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="5" class="text-center text-muted py-4 small">No attendance history yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

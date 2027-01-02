@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Attendance Sessions{% endblock %}
+{% block page_heading %}Attendance Management{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="sf-page-title">Attendance Sessions</h1>
+    <a href="{% url 'attendance:session_create' %}" class="btn btn-navy"><i class="bi bi-plus-circle me-1"></i>New Session</a>
+</div>
+
+<div class="sf-card mb-3">
+    <div class="sf-card-body py-3">
+        <form method="get" class="row g-2">
+            <div class="col-md-5">
+                <select name="classroom" class="form-select">
+                    <option value="">All Classes</option>
+                    {% for c in classrooms %}<option value="{{ c.pk }}" {% if selected_classroom == c.pk|stringformat:"s" %}selected{% endif %}>{{ c.code }} - {{ c.name }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="col-md-4"><input type="date" name="date" value="{{ selected_date }}" class="form-control"></div>
+            <div class="col-md-3"><button class="btn btn-primary w-100" type="submit"><i class="bi bi-funnel me-1"></i>Filter</button></div>
+        </form>
+    </div>
+</div>
+
+<div class="sf-card">
+    <div class="table-responsive">
+        <table class="table sf-table mb-0">
+            <thead><tr><th>Date &amp; Time</th><th>Class</th><th>Subject</th><th>Topic</th><th>Present</th><th>Status</th><th class="text-end">Actions</th></tr></thead>
+            <tbody>
+                {% for s in sessions %}
+                <tr>
+                    <td class="small"><div class="fw-semibold">{{ s.session_date|date:"d M Y" }}</div><span class="text-muted">{{ s.start_time|time:"H:i" }}</span></td>
+                    <td><span class="badge badge-soft-navy">{{ s.classroom.code }}</span></td>
+                    <td class="small fw-semibold">{{ s.subject.code }} - {{ s.subject.name }}</td>
+                    <td class="small text-muted">{{ s.topic|default:"—" }}</td>
+                    <td><span class="badge badge-soft-success">{{ s.present_count }}/{{ s.total_enrolled }}</span></td>
+                    <td>{% if s.is_closed %}<span class="badge badge-soft-navy">Closed</span>{% else %}<span class="badge badge-soft-warning">Open</span>{% endif %}</td>
+                    <td class="text-end text-nowrap">
+                        {% if not s.is_closed %}
+                        <a href="{% url 'attendance:live' s.pk %}" class="btn btn-sm btn-navy"><i class="bi bi-camera-video me-1"></i>Live AI</a>
+                        {% endif %}
+                        <a href="{% url 'attendance:manual_mark' s.pk %}" class="btn btn-sm btn-outline-primary"><i class="bi bi-list-check me-1"></i>Sheet</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7"><div class="sf-empty"><i class="bi bi-calendar-x"></i>No attendance sessions found. Create one to start taking attendance.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

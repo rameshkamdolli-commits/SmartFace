@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+{% block title %}Register Face - {{ student.full_name }}{% endblock %}
+{% block page_heading %}Face Registration{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="sf-page-title">Register Face: {{ student.full_name }}</h1>
+        <small class="text-muted">{{ student.student_id }} &bull; Roll {{ student.roll_number }} &bull; Class {{ student.classroom.code }}</small>
+    </div>
+    <a href="{% url 'face_recognition:hub' %}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to Hub</a>
+</div>
+
+{% if not ai_status.ready %}
+<div class="alert alert-danger shadow-sm">
+    <strong>AI Models Not Found:</strong> Run <code>python scripts/download_models.py</code> first so YuNet &amp; SFace can detect and encode faces.
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="sf-card">
+            <div class="sf-card-header">
+                <h6><i class="bi bi-camera-video me-2"></i>Live Webcam Preview</h6>
+                <span id="camStatusBadge" class="badge badge-soft-warning">Camera Stopped</span>
+            </div>
+            <div class="sf-card-body">
+                <div class="sf-camera-box mb-3">
+                    <video id="video" autoplay playsinline muted></video>
+                    <canvas id="overlay" class="sf-overlay"></canvas>
+                    <div id="camPlaceholder" class="sf-camera-placeholder">
+                        <i class="bi bi-camera-video-off"></i>
+                        Click <strong>Start Webcam</strong> to begin capturing
+                    </div>
+                </div>
+                <canvas id="captureCanvas" class="d-none"></canvas>
+
+                <!-- Consent checkbox -->
+                <div class="form-check p-3 mb-3 bg-light rounded border">
+                    <input class="form-check-input ms-0 me-2" type="checkbox" id="consentCheck" {% if student.biometric_consent %}checked{% endif %}>
+                    <label class="form-check-label small" for="consentCheck">
+                        <strong>Explicit Biometric Consent:</strong> The student has consented to storing numerical SFace facial embeddings strictly for automated college attendance under a {{ cfg.embedding_retention_days }}-day retention policy. No raw webcam video is recorded.
+                    </label>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button id="btnStartCam" type="button" class="btn btn-navy"><i class="bi bi-play-fill me-1"></i>Start Webcam</button>
+                    <button id="btnStopCam" type="button" class="btn btn-outline-secondary" disabled><i class="bi bi-stop-fill me-1"></i>Stop Webcam</button>
+                    <button id="btnCapture" type="button" class="btn btn-success" disabled><i class="bi bi-camera me-1"></i>Capture &amp; Enroll Face</button>
+                    <button id="btnReregister" type="button" class="btn btn-outline-warning" disabled><i class="bi bi-arrow-repeat me-1"></i>Replace Existing</button>
+                </div>
+
+                <div id="enrollFeedback" class="mt-3"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="sf-card mb-3">
+            <div class="sf-card-header"><h6>Enrollment Progress</h6></div>
+            <div class="sf-card-body">
+                <div class="d-flex justify-content-between mb-1 small fw-semibold">
+                    <span>Approved Face Embeddings</span>
+                    <span><span id="activeCount">{{ active_count }}</span> / {{ cfg.max_face_captures }}</span>
+                </div>
+                <div class="progress mb-3" style="height: 12px;">
+                    <div id="enrollProgress" class="progress-bar bg-success" role="progressbar" style="width: 0%;"></div>
+                </div>
+                <ul class="small text-muted mb-0 ps-3">
+                    <li>Capture <strong>{{ cfg.min_face_captures }}–{{ cfg.max_face_captures }}</strong> slightly different angles (front, slight left/right).</li>
+                    <li>Ensure bright, even lighting on the face.</li>
+                    <li>Only <strong>one person</strong> may be visible in the camera frame.</li>
+                    <li>Duplicate-identity checks prevent enrolling the same face twice.</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="sf-card mb-3">
+            <div class="sf-card-header"><h6>Saved Embeddings</h6></div>
+            <div class="table-responsive">
+                <table class="table sf-table mb-0">
+                    <thead><tr><th>Model</th><th>Det Score</th><th>Quality</th><th>Expires</th></tr></thead>
+                    <tbody id="embeddingTable">
+                        {% for e in embeddings %}
+                        <tr>
+                            <td class="small">{{ e.model_name }}{% if e.is_encrypted %} <i class="bi bi-lock-fill text-success" title="Fernet encrypted"></i>{% endif %}</td>
+                            <td class="small">{{ e.detection_score|floatformat:2 }}</td>
+                            <td class="small">{{ e.quality_score|floatformat:2 }}</td>
+                            <td class="small text-muted">{{ e.expires_at|date:"d M Y" }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted py-3 small">No embeddings stored yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if active_count > 0 %}
+        <div class="sf-card border-danger">
+            <div class="sf-card-body">
+                <h6 class="text-danger fw-bold mb-2"><i class="bi bi-trash3 me-1"></i>Delete Biometric Data</h6>
+                <p class="small text-muted mb-2">Permanently erase all stored face embeddings and revoke biometric consent for this student.</p>
+                <form method="post" action="{% url 'face_recognition:delete' student.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Permanently delete all biometric face embeddings for {{ student.full_name }}?">
+                        Delete All Embeddings
+                    </button>
+                </form>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(() => {
+    const STUDENT_ID = {{ student.pk }};
+    const MAX_CAPTURES = {{ cfg.max_face_captures }};
+    const MIN_CAPTURES = {{ cfg.min_face_captures }};
+    let currentCount = {{ active_count }};
+    let stream = null;
+
+    const video = document.getElementById("video");
+    const overlay = document.getElementById("overlay");
+    const captureCanvas = document.getElementById("captureCanvas");
+    const placeholder = document.getElementById("camPlaceholder");
+    const statusBadge = document.getElementById("camStatusBadge");
+    const feedback = document.getElementById("enrollFeedback");
+    const btnStart = document.getElementById("btnStartCam");
+    const btnStop = document.getElementById("btnStopCam");
+    const btnCapture = document.getElementById("btnCapture");
+    const btnReregister = document.getElementById("btnReregister");
+    const consentCheck = document.getElementById("consentCheck");
+
+    function updateProgress(count) {
+        currentCount = count;
+        document.getElementById("activeCount").textContent = count;
+        const pct = Math.min(100, Math.round((count / MAX_CAPTURES) * 100));
+        const bar = document.getElementById("enrollProgress");
+        bar.style.width = `${pct}%`;
+        bar.className = count >= MIN_CAPTURES ? "progress-bar bg-success" : "progress-bar bg-info";
+    }
+    updateProgress(currentCount);
+
+    function showFeedback(msg, type = "info") {
+        feedback.innerHTML = `<div class="alert alert-${type} small py-2 mb-0">${SmartFace.escapeHtml(msg)}</div>`;
+    }
+
+    btnStart.addEventListener("click", async () => {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, facingMode: "user" }, audio: false });
+            video.srcObject = stream;
+            placeholder.classList.add("d-none");
+            statusBadge.className = "badge badge-soft-success";
+            statusBadge.textContent = "Camera Active";
+            btnStart.disabled = true;
+            btnStop.disabled = false;
+            btnCapture.disabled = false;
+            btnReregister.disabled = false;
+        } catch (err) {
+            showFeedback("Could not access webcam. Allow camera permissions in your browser and ensure no other app is using it.", "danger");
+        }
+    });
+
+    btnStop.addEventListener("click", () => {
+        if (stream) {
+            stream.getTracks().forEach(t => t.stop());
+            stream = null;
+        }
+        video.srcObject = null;
+        overlay.getContext("2d").clearRect(0, 0, overlay.width, overlay.height);
+        placeholder.classList.remove("d-none");
+        statusBadge.className = "badge badge-soft-warning";
+        statusBadge.textContent = "Camera Stopped";
+        btnStart.disabled = false;
+        btnStop.disabled = true;
+        btnCapture.disabled = true;
+        btnReregister.disabled = true;
+    });
+
+    async function capture(replaceExisting = false) {
+        if (!consentCheck.checked) {
+            showFeedback("Please confirm explicit student biometric consent before capturing.", "warning");
+            return;
+        }
+        if (!stream || !video.videoWidth) {
+            showFeedback("Start the webcam first.", "warning");
+            return;
+        }
+        btnCapture.disabled = true;
+        btnReregister.disabled = true;
+        captureCanvas.width = video.videoWidth;
+        captureCanvas.height = video.videoHeight;
+        captureCanvas.getContext("2d").drawImage(video, 0, 0);
+        const dataUrl = captureCanvas.toDataURL("image/jpeg", 0.9);
+
+        showFeedback("Analyzing face quality and generating SFace embedding...", "info");
+        const { ok, data } = await SmartFace.apiPost("/api/v1/face/enroll/", {
+            student_id: STUDENT_ID,
+            image: dataUrl,
+            consent: consentCheck.checked,
+            replace_existing: replaceExisting,
+        });
+
+        btnCapture.disabled = false;
+        btnReregister.disabled = false;
+
+        if (ok && data.success) {
+            updateProgress(data.active_count);
+            // Draw green box on overlay briefly
+            overlay.width = video.videoWidth;
+            overlay.height = video.videoHeight;
+            const ctx = overlay.getContext("2d");
+            ctx.clearRect(0, 0, overlay.width, overlay.height);
+            if (data.bbox) {
+                const [x, y, w, h] = data.bbox;
+                ctx.strokeStyle = "#22C55E";
+                ctx.lineWidth = 3;
+                ctx.strokeRect(x, y, w, h);
+                setTimeout(() => ctx.clearRect(0, 0, overlay.width, overlay.height), 1500);
+            }
+            showFeedback(`${data.message} (Detection: ${(data.detection_score*100).toFixed(1)}%, Quality: ${(data.quality_score*100).toFixed(0)}%)`, "success");
+            SmartFace.toast(data.message, "success");
+        } else {
+            showFeedback(data.message || "Face registration failed.", "danger");
+            SmartFace.toast(data.message || "Capture rejected.", "danger");
+        }
+    }
+
+    btnCapture.addEventListener("click", () => capture(false));
+    btnReregister.addEventListener("click", () => {
+        if (window.confirm("Replace all existing face embeddings for this student with this new capture?")) {
+            capture(true);
+        }
+    });
+})();
+</script>
+{% endblock %}

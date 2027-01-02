@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}System Settings{% endblock %}
+{% block page_heading %}System Configuration{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="sf-card">
+            <div class="sf-card-header">
+                <h5><i class="bi bi-sliders me-2"></i>SmartFace System Settings</h5>
+                <span class="small text-muted">Last updated: {{ cfg.updated_at|date:"d M Y H:i" }}</span>
+            </div>
+            <div class="sf-card-body">
+                <div class="alert alert-info small">
+                    <i class="bi bi-info-circle me-1"></i>
+                    <strong>SFace Threshold Guide:</strong> OpenCV's official recommended cosine similarity threshold is <code>0.363</code>. Higher values (e.g. <code>0.42–0.50</code>) reduce false accepts but may reject valid students in poor lighting.
+                </div>
+                <form method="post" novalidate>
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        {% for field in form %}
+                        <div class="col-md-{% if field.name == 'institution_name' %}12{% else %}6{% endif %}">
+                            <label class="form-label fw-semibold small">{{ field.label }}</label>
+                            {{ field }}
+                            {% if field.help_text %}<div class="form-text small">{{ field.help_text }}</div>{% endif %}
+                            {% for err in field.errors %}<div class="text-danger small mt-1">{{ err }}</div>{% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <div class="mt-4">
+                        <button type="submit" class="btn btn-navy"><i class="bi bi-save me-1"></i>Save Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
